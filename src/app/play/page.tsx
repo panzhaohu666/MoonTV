@@ -25,6 +25,7 @@ import { SearchResult } from '@/lib/types';
 import { getVideoResolutionFromM3u8 } from '@/lib/utils';
 
 import EpisodeSelector from '@/components/EpisodeSelector';
+import FollowButton from '@/components/FollowButton';
 import PageLayout from '@/components/PageLayout';
 import VideoDetails from '@/components/VideoDetails';
 
@@ -1955,6 +1956,7 @@ function PlayPageClient() {
           year={videoYear}
           doubanId={searchParams.get('douban')}
         >
+          <FollowButton detail={detail} />
           <button
             onClick={handleToggleFavorite}
             aria-label={favorited ? '取消收藏' : '收藏'}

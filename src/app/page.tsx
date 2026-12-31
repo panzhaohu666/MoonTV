@@ -19,6 +19,7 @@ import { DoubanItem } from '@/lib/types';
 
 import ContinueWatching from '@/components/ContinueWatching';
 import FeaturedCarousel from '@/components/FeaturedCarousel';
+import FollowUpdates from '@/components/FollowUpdates';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
 import SearchSuggestions from '@/components/SearchSuggestions';
@@ -194,6 +195,7 @@ function HomeClient() {
           ) : (
             // 首页视图
             <>
+              <FollowUpdates />
               <FeaturedCarousel
                 rows={[hotMovies, hotTvShows, hotVarietyShows]}
                 loading={loading}
