@@ -18,6 +18,7 @@ import { getDoubanCategories } from '@/lib/douban.client';
 import { DoubanItem } from '@/lib/types';
 
 import ContinueWatching from '@/components/ContinueWatching';
+import FeaturedCarousel from '@/components/FeaturedCarousel';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
 import { useSite } from '@/components/SiteProvider';
@@ -249,6 +250,10 @@ function HomeClient() {
           ) : (
             // 首页视图
             <>
+              <FeaturedCarousel
+                rows={[hotMovies, hotTvShows, hotVarietyShows]}
+                loading={loading}
+              />
               {/* 继续观看 */}
               <ContinueWatching />
 
@@ -302,6 +307,9 @@ function HomeClient() {
                         </div>
                       ))}
                 </ScrollableRow>
+                {!loading && !hotMovies.length && (
+                  <p className='py-4 text-center text-sm text-gray-500'>暂无热门电影</p>
+                )}
               </section>
 
               {/* 热门剧集 */}
@@ -353,6 +361,9 @@ function HomeClient() {
                         </div>
                       ))}
                 </ScrollableRow>
+                {!loading && !hotTvShows.length && (
+                  <p className='py-4 text-center text-sm text-gray-500'>暂无热门剧集</p>
+                )}
               </section>
 
               {/* 热门综艺 */}
@@ -404,6 +415,9 @@ function HomeClient() {
                         </div>
                       ))}
                 </ScrollableRow>
+                {!loading && !hotVarietyShows.length && (
+                  <p className='py-4 text-center text-sm text-gray-500'>暂无热门综艺</p>
+                )}
               </section>
             </>
           )}
