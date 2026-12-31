@@ -26,6 +26,39 @@ export function findSubject(
   return matches.length === 1 ? matches[0] : undefined;
 }
 
+// 浏览页已加载的片目也可用于详情与地区筛选。仅在本次浏览中保留最近的 200 条。
+const browsed = new Map<string, DoubanItem>();
+
+export function rememberSubjects(items: DoubanItem[]) {
+  for (const item of items.slice(-200)) {
+    if (!item.id || !item.title) continue;
+    browsed.delete(item.id);
+    browsed.set(item.id, item);
+    if (browsed.size > 200) browsed.delete(browsed.keys().next().value);
+  }
+}
+
+export async function getSubjects() {
+  const { movies, tv, shows } = await getHotCatalog();
+  const items = new Map(browsed);
+  for (const item of [...movies, ...tv, ...shows]) items.set(item.id, item);
+  return Array.from(items.values());
+}
+
+export function relatedSubjects(items: DoubanItem[], subject?: DoubanItem) {
+  if (!subject?.region || !subject.genres?.length) return [];
+  const regions = subject.region.split(/[\s,，、/]+/).filter(Boolean);
+  return items
+    .filter(
+      (item) =>
+        item.id !== subject.id &&
+        item.mediaType === subject.mediaType &&
+        item.region?.split(/[\s,，、/]+/).some((r) => regions.includes(r)) &&
+        item.genres?.some((genre) => subject.genres?.includes(genre))
+    )
+    .slice(0, 10);
+}
+
 let cached:
   | {
       proxy: string | null;

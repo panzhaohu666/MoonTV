@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 
 import { addSearchHistory } from '@/lib/db.client';
-import { findSubject, getHotCatalog } from '@/lib/hot-catalog';
+import { findSubject, getHotCatalog, getSubjects } from '@/lib/hot-catalog';
 import {
   defaultFilters,
   indexSearchResults,
@@ -22,6 +22,7 @@ import VideoCard from '@/components/VideoCard';
 
 function SearchPageClient() {
   const [hotItems, setHotItems] = useState<DoubanItem[]>([]);
+  const [subjects, setSubjects] = useState<DoubanItem[]>([]);
   const [filters, setFilters] = useState(defaultFilters);
   // 返回顶部按钮显示状态
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -62,9 +63,9 @@ function SearchPageClient() {
     () =>
       indexSearchResults(
         searchResults,
-        (item) => findSubject(hotItems, item)?.region
+        (item) => findSubject(subjects, item)?.region
       ),
-    [searchResults, hotItems]
+    [searchResults, subjects]
   );
   const visibleResults = useMemo(
     () => selectSearchResults(resultIndex, filters),
@@ -124,6 +125,7 @@ function SearchPageClient() {
     getHotCatalog().then(({ movies, tv, shows }) =>
       setHotItems([...movies, ...tv, ...shows])
     );
+    getSubjects().then(setSubjects);
   }, []);
 
   useEffect(() => {

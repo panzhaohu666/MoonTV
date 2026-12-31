@@ -108,6 +108,7 @@ export interface DoubanItem {
   genres?: string[];
   episodesInfo?: string;
   isNew?: boolean;
+  credits?: string;
 }
 
 export interface DoubanResult {

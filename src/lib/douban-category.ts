@@ -24,6 +24,7 @@ function parseCardSubtitle(subtitle?: string): {
   year: string;
   region: string;
   genres: string[];
+  credits?: string;
 } {
   if (!subtitle) return { year: '', region: '', genres: [] };
   const parts = subtitle.split(' / ').map((part) => part.trim());
@@ -40,7 +41,15 @@ function parseCardSubtitle(subtitle?: string): {
         .filter((genre) => genre && genre.length <= 6)
         .slice(0, 3)
     : [];
-  return { year, region, genres };
+  // 片目不一定区分导演和演员，原样保留演职员段，不推断角色。
+  const credits =
+    yearIdx >= 0
+      ? parts
+          .slice(yearIdx + 3)
+          .filter(Boolean)
+          .join(' / ')
+      : '';
+  return { year, region, genres, credits };
 }
 
 export function categoryItems(
@@ -61,6 +70,7 @@ export function categoryItems(
       mediaType: item.type === 'movie' ? '电影' : fallbackMediaType,
       region: parsed.region,
       genres: parsed.genres,
+      credits: parsed.credits,
       isNew: item.is_new === true,
       episodesInfo: item.episodes_info || '',
     };

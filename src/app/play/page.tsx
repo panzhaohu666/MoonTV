@@ -22,10 +22,11 @@ import {
   subscribeToDataUpdates,
 } from '@/lib/db.client';
 import { SearchResult } from '@/lib/types';
-import { getVideoResolutionFromM3u8, processImageUrl } from '@/lib/utils';
+import { getVideoResolutionFromM3u8 } from '@/lib/utils';
 
 import EpisodeSelector from '@/components/EpisodeSelector';
 import PageLayout from '@/components/PageLayout';
+import VideoDetails from '@/components/VideoDetails';
 
 // 扩展 HTMLVideoElement 类型以支持 hls 属性
 declare global {
@@ -1700,7 +1701,7 @@ function PlayPageClient() {
   if (error) {
     return (
       <PageLayout activePath='/play'>
-        <div className='flex items-center justify-center min-h-screen bg-transparent'>
+        <div className='flex items-center justify-center py-16 bg-transparent'>
           <div className='text-center max-w-md mx-auto px-6'>
             {/* 错误图标 */}
             <div className='relative mb-8'>
@@ -1760,6 +1761,14 @@ function PlayPageClient() {
               </button>
             </div>
           </div>
+        </div>
+        <div className='px-5 lg:px-12'>
+          <VideoDetails
+            detail={null}
+            title={videoTitle}
+            year={videoYear}
+            doubanId={searchParams.get('douban')}
+          />
         </div>
       </PageLayout>
     );
@@ -1906,73 +1915,20 @@ function PlayPageClient() {
           </div>
         </div>
 
-        {/* 详情展示 */}
-        <div className='grid grid-cols-1 md:grid-cols-4 gap-4'>
-          {/* 文字区 */}
-          <div className='md:col-span-3'>
-            <div className='p-6 flex flex-col min-h-0'>
-              {/* 标题 */}
-              <h1 className='text-3xl font-bold mb-2 tracking-wide flex items-center flex-shrink-0 text-center md:text-left w-full'>
-                {videoTitle || '影片标题'}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleToggleFavorite();
-                  }}
-                  className='ml-3 flex-shrink-0 hover:opacity-80 transition-opacity'
-                >
-                  <FavoriteIcon filled={favorited} />
-                </button>
-              </h1>
-
-              {/* 关键信息行 */}
-              <div className='flex flex-wrap items-center gap-3 text-base mb-4 opacity-80 flex-shrink-0'>
-                {detail?.class && (
-                  <span className='text-green-600 font-semibold'>
-                    {detail.class}
-                  </span>
-                )}
-                {(detail?.year || videoYear) && (
-                  <span>{detail?.year || videoYear}</span>
-                )}
-                {detail?.source_name && (
-                  <span className='border border-gray-500/60 px-2 py-[1px] rounded'>
-                    {detail.source_name}
-                  </span>
-                )}
-                {detail?.type_name && <span>{detail.type_name}</span>}
-              </div>
-              {/* 剧情简介 */}
-              {detail?.desc && (
-                <div
-                  className='mt-0 text-base leading-relaxed opacity-90 overflow-y-auto pr-2 flex-1 min-h-0 scrollbar-hide'
-                  style={{ whiteSpace: 'pre-line' }}
-                >
-                  {detail.desc}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 封面展示 */}
-          <div className='hidden md:block md:col-span-1 md:order-first'>
-            <div className='pl-0 py-4 pr-6'>
-              <div className='bg-gray-300 dark:bg-gray-700 aspect-[2/3] flex items-center justify-center rounded-xl overflow-hidden'>
-                {videoCover ? (
-                  <img
-                    src={processImageUrl(videoCover)}
-                    alt={videoTitle}
-                    className='w-full h-full object-cover'
-                  />
-                ) : (
-                  <span className='text-gray-600 dark:text-gray-400'>
-                    封面图片
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+        <VideoDetails
+          detail={detail}
+          title={videoTitle}
+          year={videoYear}
+          doubanId={searchParams.get('douban')}
+        >
+          <button
+            onClick={handleToggleFavorite}
+            aria-label={favorited ? '取消收藏' : '收藏'}
+            className='shrink-0 transition-opacity hover:opacity-80'
+          >
+            <FavoriteIcon filled={favorited} />
+          </button>
+        </VideoDetails>
       </div>
     </PageLayout>
   );
@@ -2003,10 +1959,16 @@ const FavoriteIcon = ({ filled }: { filled: boolean }) => {
   );
 };
 
+// 从相关推荐切换到另一部片时重新挂载播放器，换源仍由原有逻辑处理。
+function PlayBySubject() {
+  const params = useSearchParams();
+  return <PlayPageClient key={params.get('douban')} />;
+}
+
 export default function PlayPage() {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <PlayPageClient />
+      <PlayBySubject />
     </Suspense>
   );
 }

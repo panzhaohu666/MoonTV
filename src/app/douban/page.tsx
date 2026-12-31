@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getDoubanBrowse, getDoubanList } from '@/lib/douban.client';
+import { rememberSubjects } from '@/lib/hot-catalog';
 import { DoubanItem, DoubanResult } from '@/lib/types';
 
 import DoubanCardSkeleton from '@/components/DoubanCardSkeleton';
@@ -18,6 +19,9 @@ import VideoCard from '@/components/VideoCard';
 function DoubanPageClient() {
   const searchParams = useSearchParams();
   const [doubanData, setDoubanData] = useState<DoubanItem[]>([]);
+  useEffect(() => {
+    rememberSubjects(doubanData);
+  }, [doubanData]);
   const [loading, setLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);

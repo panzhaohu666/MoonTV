@@ -229,7 +229,9 @@ export default function VideoCard({
       router.push(
         `/play?title=${encodeURIComponent(actualTitle.trim())}${
           actualYear ? `&year=${actualYear}` : ''
-        }${actualSearchType ? `&stype=${actualSearchType}` : ''}`
+        }${actualSearchType ? `&stype=${actualSearchType}` : ''}${
+          actualDoubanId ? `&douban=${encodeURIComponent(actualDoubanId)}` : ''
+        }`
       );
     } else if (actualSource && actualId) {
       router.push(
@@ -253,6 +255,7 @@ export default function VideoCard({
     sourceSelected,
     actualQuery,
     actualSearchType,
+    actualDoubanId,
   ]);
 
   const config = useMemo(() => {

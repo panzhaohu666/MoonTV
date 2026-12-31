@@ -1,8 +1,10 @@
 import { getDoubanCategories } from '@/lib/douban.client';
 import { categoryItems } from '@/lib/douban-category';
 import {
+  findSubject,
   getHotCatalog,
   rankedItems,
+  relatedSubjects,
 } from '@/lib/hot-catalog';
 
 jest.mock('@/lib/douban.client', () => ({ getDoubanCategories: jest.fn() }));
@@ -44,4 +46,30 @@ test('热门去重保序，新片仅看上游标记，高分排除空评分且�
   expect(rankedItems(items, 'score')).toEqual([third, second]);
   expect(items).toEqual([first, second, third, first]);
   expect(rankedItems([], 'score')).toEqual([]);
+});
+
+test('资料缺失和同名歧义时不填补演职员与地区', () => {
+  const [incomplete] = categoryItems(
+    [{ ...entry, card_subtitle: '2025 /  / 剧情' }],
+    'movie',
+    '热门'
+  );
+  expect(incomplete.region).toBe('');
+  expect(incomplete.credits).toBe('');
+  expect(first.credits).toBe('导演 / 演员');
+  expect(findSubject([first, second], first)).toBeUndefined();
+  expect(findSubject([first], { ...first, douban_id: 2 })).toBeUndefined();
+  expect(findSubject([first, second], { ...first, douban_id: 2 })).toBe(second);
+});
+
+test('只推荐不同 ID 且媒体、类型与地区相符的片目', () => {
+  const items = [
+    first,
+    second,
+    { ...third, region: '地区乙' },
+    { ...third, genres: ['科幻'] },
+    { ...third, mediaType: '综艺' },
+  ];
+  expect(relatedSubjects(items, first)).toEqual([second]);
+  expect(relatedSubjects(items, { ...first, region: '' })).toEqual([]);
 });

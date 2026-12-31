@@ -35,6 +35,8 @@ function toYearRange(era: string): string {
 }
 
 interface DoubanSubjectAbstract {
+  directors?: string[];
+  actors?: string[];
   is_tv?: boolean;
   types?: string[];
   region?: string;
@@ -213,6 +215,13 @@ export async function GET(request: Request) {
         return {
           ...item,
           mediaType,
+          credits: [info.directors, info.actors]
+            .filter(Array.isArray)
+            .map((names) =>
+              names?.filter((name) => typeof name === 'string').join(' ')
+            )
+            .filter(Boolean)
+            .join(' / '),
           region: info.region || item.region || '',
           genres:
             info.types && info.types.length > 0
