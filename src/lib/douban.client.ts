@@ -1,3 +1,4 @@
+import { categoryItems, DoubanCategoryApiResponse } from './douban-category';
 import { DoubanItem, DoubanResult } from './types';
 import { getDoubanProxyUrl } from './utils';
 
@@ -7,22 +8,6 @@ interface DoubanCategoriesParams {
   type: string;
   pageLimit?: number;
   pageStart?: number;
-}
-
-interface DoubanCategoryApiResponse {
-  total: number;
-  items: Array<{
-    id: string;
-    title: string;
-    card_subtitle: string;
-    pic: {
-      large: string;
-      normal: string;
-    };
-    rating: {
-      value: number;
-    };
-  }>;
 }
 
 // j/search_subjects 的返回结构与 recent_hot 不同：字段名是 subjects，
@@ -113,14 +98,7 @@ export async function fetchDoubanCategories(
     });
 
     // 转换数据格式
-    const list: DoubanItem[] = doubanData.items.map((item) => ({
-      id: item.id,
-      title: item.title,
-      poster: item.pic?.normal || item.pic?.large || '',
-      rate: item.rating?.value ? item.rating.value.toFixed(1) : '',
-      year: item.card_subtitle?.match(/(\d{4})/)?.[1] || '',
-    }));
-
+    const list = categoryItems(doubanData.items, kind, category);
     return {
       code: 200,
       message: '获取成功',

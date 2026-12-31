@@ -11,6 +11,7 @@ import {
   Home,
   Sparkles,
   Star,
+  Trophy,
   Tv,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -34,6 +35,7 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
 
   const [navItems, setNavItems] = useState([
     { icon: Home, label: '首页', href: '/' },
+    { icon: Trophy, label: '榜单', href: '/rank' },
     {
       icon: Film,
       label: '电影',

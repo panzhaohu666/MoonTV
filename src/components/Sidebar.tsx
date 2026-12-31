@@ -12,6 +12,7 @@ import {
   Menu,
   Sparkles,
   Star,
+  Trophy,
   Tv,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -142,6 +143,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
   };
 
   const [menuItems, setMenuItems] = useState([
+    { icon: Trophy, label: '榜单', href: '/rank' },
     {
       icon: Film,
       label: '电影',

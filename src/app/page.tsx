@@ -14,7 +14,7 @@ import {
   getAllPlayRecords,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import { getDoubanCategories } from '@/lib/douban.client';
+import { getHotCatalog } from '@/lib/hot-catalog';
 import { DoubanItem } from '@/lib/types';
 
 import ContinueWatching from '@/components/ContinueWatching';
@@ -71,50 +71,17 @@ function HomeClient() {
   const [favoriteItems, setFavoriteItems] = useState<FavoriteItem[]>([]);
 
   useEffect(() => {
-    const fetchDoubanData = async () => {
-      try {
-        setLoading(true);
-
-        // 并行获取热门电影、热门剧集和热门综艺
-        const [moviesResult, tvShowsResult, varietyShowsResult] =
-          await Promise.allSettled([
-            getDoubanCategories({
-              kind: 'movie',
-              category: '热门',
-              type: '全部',
-            }),
-            getDoubanCategories({ kind: 'tv', category: 'tv', type: 'tv' }),
-            getDoubanCategories({ kind: 'tv', category: 'show', type: 'show' }),
-          ]);
-
-        if (
-          moviesResult.status === 'fulfilled' &&
-          moviesResult.value.code === 200
-        ) {
-          setHotMovies(moviesResult.value.list);
-        }
-
-        if (
-          tvShowsResult.status === 'fulfilled' &&
-          tvShowsResult.value.code === 200
-        ) {
-          setHotTvShows(tvShowsResult.value.list);
-        }
-
-        if (
-          varietyShowsResult.status === 'fulfilled' &&
-          varietyShowsResult.value.code === 200
-        ) {
-          setHotVarietyShows(varietyShowsResult.value.list);
-        }
-      } catch (error) {
-        console.error('获取豆瓣数据失败:', error);
-      } finally {
-        setLoading(false);
-      }
+    let active = true;
+    getHotCatalog().then(({ movies, tv, shows }) => {
+      if (!active) return;
+      setHotMovies(movies);
+      setHotTvShows(tv);
+      setHotVarietyShows(shows);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
     };
-
-    fetchDoubanData();
   }, []);
 
   // 处理收藏数据更新的函数
