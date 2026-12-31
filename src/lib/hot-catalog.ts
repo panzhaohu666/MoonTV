@@ -1,11 +1,29 @@
 import { getDoubanCategories } from './douban.client';
-import type { DoubanItem, DoubanResult } from './types';
+import type { DoubanItem, DoubanResult, SearchResult } from './types';
 import { getDoubanProxyUrl } from './utils';
 
 export interface HotCatalog {
   movies: DoubanItem[];
   tv: DoubanItem[];
   shows: DoubanItem[];
+}
+
+// 优先采用豆瓣 ID。没有 ID 时，仅接受同年、同名且无歧义的条目。
+export function findSubject(
+  items: DoubanItem[],
+  result: Pick<SearchResult, 'douban_id' | 'title' | 'year'>
+) {
+  if (Number(result.douban_id) > 0) {
+    return items.find((item) => item.id === String(result.douban_id));
+  }
+  if (!/^\d{4}$/.test(result.year)) return;
+  const normalize = (title: string) => title.replace(/\s+/g, '').toLowerCase();
+  const matches = items.filter(
+    (item) =>
+      item.year === result.year &&
+      normalize(item.title) === normalize(result.title)
+  );
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 let cached:

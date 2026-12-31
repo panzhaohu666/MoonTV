@@ -35,6 +35,7 @@ interface VideoCardProps {
   onDelete?: () => void;
   rate?: string;
   items?: SearchResult[];
+  sourceSelected?: boolean;
   type?: string;
   mediaType?: string;
   region?: string;
@@ -58,6 +59,7 @@ export default function VideoCard({
   onDelete,
   rate,
   items,
+  sourceSelected = false,
   type = '',
   mediaType = '',
   region = '',
@@ -234,7 +236,7 @@ export default function VideoCard({
         `/play?source=${actualSource}&id=${actualId}&title=${encodeURIComponent(
           actualTitle
         )}${actualYear ? `&year=${actualYear}` : ''}${
-          isAggregate ? '&prefer=true' : ''
+          isAggregate && !sourceSelected ? '&prefer=true' : ''
         }${
           actualQuery ? `&stitle=${encodeURIComponent(actualQuery.trim())}` : ''
         }${actualSearchType ? `&stype=${actualSearchType}` : ''}`
@@ -248,6 +250,7 @@ export default function VideoCard({
     actualTitle,
     actualYear,
     isAggregate,
+    sourceSelected,
     actualQuery,
     actualSearchType,
   ]);

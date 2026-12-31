@@ -2,10 +2,10 @@
 
 'use client';
 
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 
 // 客户端收藏 API
 import {
@@ -21,6 +21,7 @@ import ContinueWatching from '@/components/ContinueWatching';
 import FeaturedCarousel from '@/components/FeaturedCarousel';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
+import SearchSuggestions from '@/components/SearchSuggestions';
 import { useSite } from '@/components/SiteProvider';
 import VideoCard from '@/components/VideoCard';
 
@@ -28,7 +29,6 @@ function HomeClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<'home' | 'favorites'>('home');
-  const [searchKeyword, setSearchKeyword] = useState('');
   const [hotMovies, setHotMovies] = useState<DoubanItem[]>([]);
   const [hotTvShows, setHotTvShows] = useState<DoubanItem[]>([]);
   const [hotVarietyShows, setHotVarietyShows] = useState<DoubanItem[]>([]);
@@ -138,14 +138,6 @@ function HomeClient() {
     return unsubscribe;
   }, [activeTab]);
 
-  const handleSearchSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const keyword = searchKeyword.trim();
-    if (keyword) {
-      router.push(`/search?q=${encodeURIComponent(keyword)}`);
-    }
-  };
-
   const handleCloseAnnouncement = (announcement: string) => {
     setShowAnnouncement(false);
     localStorage.setItem('hasSeenAnnouncement', announcement); // 记录已查看弹窗
@@ -154,27 +146,12 @@ function HomeClient() {
   return (
     <PageLayout>
       <div className='px-2 sm:px-10 py-4 sm:py-8 overflow-visible'>
-        {/* 首页大搜索框 */}
-        <div className='mb-8 flex justify-center'>
-          <form
-            onSubmit={handleSearchSubmit}
-            className='flex w-full max-w-2xl items-center gap-2 rounded-full border border-gray-200/70 bg-white/80 px-4 py-2 shadow-sm backdrop-blur-sm dark:border-gray-700/60 dark:bg-gray-800/70'
-          >
-            <Search className='h-5 w-5 shrink-0 text-gray-400 dark:text-gray-500' />
-            <input
-              value={searchKeyword}
-              onChange={(e) => setSearchKeyword(e.target.value)}
-              placeholder='搜索电影、电视剧、综艺...'
-              className='flex-1 bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400 sm:text-base dark:text-gray-100 dark:placeholder:text-gray-500'
-            />
-            <button
-              type='submit'
-              className='shrink-0 rounded-full bg-green-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-green-500'
-            >
-              搜索
-            </button>
-          </form>
-        </div>
+        <SearchSuggestions
+          hotItems={[...hotMovies, ...hotTvShows, ...hotVarietyShows]}
+          onSearch={(keyword) =>
+            router.push(`/search?q=${encodeURIComponent(keyword)}`)
+          }
+        />
 
         <div className='max-w-[95%] mx-auto'>
           {activeTab === 'favorites' ? (
