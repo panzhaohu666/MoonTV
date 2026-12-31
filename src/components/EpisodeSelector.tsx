@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
+import { Search } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, {
   useCallback,
@@ -33,6 +34,8 @@ interface EpisodeSelectorProps {
   onSourceChange?: (source: string, id: string, title: string) => void;
   currentSource?: string;
   currentId?: string;
+  /** 当前视频实际解码分辨率，换源列表中的其他线路只显示测速抽样值 */
+  currentResolution?: string;
   videoTitle?: string;
   videoYear?: string;
   availableSources?: SearchResult[];
@@ -53,6 +56,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   onSourceChange,
   currentSource,
   currentId,
+  currentResolution,
   videoTitle,
   availableSources = [],
   sourceSearchLoading = false,
@@ -92,6 +96,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   // 当前分页索引（0 开始）
   const initialPage = Math.floor((value - 1) / episodesPerPage);
   const [currentPage, setCurrentPage] = useState<number>(initialPage);
+  const [episodeQuery, setEpisodeQuery] = useState('');
+  const searching = episodeQuery.trim() !== '';
+  const queryNumber = Number(
+    episodeQuery.trim().match(/^第?\s*(\d+)\s*集?$/)?.[1]
+  );
 
   // 换源后集数可能变少，currentPage 会越界：越界时 currentEnd < currentStart，
   // 网格长度算成负数 → 选集面板一个按钮都没有。这里兜到合法范围。
@@ -277,10 +286,11 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         behavior: 'smooth',
       });
     }
-  }, [displayPage, pageCount]);
+  }, [displayPage, pageCount, searching, activeTab]);
 
   // 处理换源tab点击，只在点击时才搜索
   const handleSourceTabClick = () => {
+    setEpisodeQuery('');
     setActiveTab('sources');
   };
 
@@ -297,10 +307,12 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
   );
 
   const handleEpisodeClick = useCallback(
-    (episodeNumber: number) => {
-      onChange?.(episodeNumber);
+    (episode: number) => {
+      setEpisodeQuery('');
+      setCurrentPage(Math.floor((episode - 1) / episodesPerPage));
+      onChange?.(episode - 1);
     },
-    [onChange]
+    [episodesPerPage, onChange]
   );
 
   const handleSourceClick = useCallback(
@@ -310,11 +322,26 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
     [onSourceChange]
   );
 
-  const currentStart = safePage * episodesPerPage + 1;
-  const currentEnd = Math.min(
-    currentStart + episodesPerPage - 1,
-    totalEpisodes
-  );
+  const visibleEpisodes = useMemo(() => {
+    // 搜索覆盖所有分页，保留原集号，避免按筛选后的下标跳集。
+    const start = searching ? 1 : safePage * episodesPerPage + 1;
+    const end = searching
+      ? totalEpisodes
+      : Math.min(start + episodesPerPage - 1, totalEpisodes);
+    const numbers = Array.from({ length: end - start + 1 }, (_, i) =>
+      descending ? end - i : start + i
+    );
+    if (!searching) return numbers;
+    if (!(queryNumber >= 1 && queryNumber <= totalEpisodes)) return [];
+    return numbers.filter((n) => String(n).includes(String(queryNumber)));
+  }, [
+    searching,
+    safePage,
+    episodesPerPage,
+    totalEpisodes,
+    descending,
+    queryNumber,
+  ]);
 
   return (
     <div className='md:ml-2 px-4 py-0 h-full rounded-xl bg-black/10 dark:bg-white/5 flex flex-col border border-white/0 dark:border-white/30 overflow-hidden'>
@@ -351,9 +378,47 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
       {/* 选集 Tab 内容 */}
       {activeTab === 'episodes' && (
         <>
+          <label className='flex shrink-0 items-center gap-2 rounded-lg bg-white/70 px-3 py-1.5 text-gray-500 ring-green-500 focus-within:ring-1 dark:bg-white/10 dark:text-gray-400'>
+            <Search size={16} aria-hidden='true' />
+            <input
+              type='search'
+              inputMode='numeric'
+              enterKeyHint='go'
+              aria-label='搜索集数'
+              placeholder='搜索集数'
+              value={episodeQuery}
+              onChange={(event) => setEpisodeQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Escape') setEpisodeQuery('');
+                if (
+                  event.key === 'Enter' &&
+                  visibleEpisodes.includes(queryNumber)
+                ) {
+                  handleEpisodeClick(queryNumber);
+                  event.currentTarget.blur();
+                }
+              }}
+              className='min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-gray-900 outline-none focus:ring-0 dark:text-white md:text-sm'
+            />
+          </label>
           {/* 分类标签 */}
-          <div className='flex items-center gap-4 mb-4 border-b border-gray-300 dark:border-gray-700 -mx-6 px-6 flex-shrink-0'>
-            <div className='flex-1 overflow-x-auto' ref={categoryContainerRef}>
+          <div className='flex items-center gap-4 mb-2 border-b border-gray-300 dark:border-gray-700 -mx-6 px-6 flex-shrink-0'>
+            {searching && (
+              <span
+                role='status'
+                className='flex-1 py-2 text-sm text-gray-500 dark:text-gray-400'
+              >
+                {visibleEpisodes.length > 0
+                  ? `找到 ${visibleEpisodes.length} 集`
+                  : '未找到匹配的集数'}
+              </span>
+            )}
+            <div
+              hidden={searching}
+              className='flex-1 overflow-x-auto'
+              ref={categoryContainerRef}
+            >
               <div className='flex gap-2 min-w-max'>
                 {categories.map((label, idx) => {
                   const isActive = idx === displayPage;
@@ -383,6 +448,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
             </div>
             {/* 向上/向下按钮 */}
             <button
+              aria-label={descending ? '切换为正序' : '切换为倒序'}
               className='flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center text-gray-700 hover:text-green-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-green-400 dark:hover:bg-white/20 transition-colors transform translate-y-[-4px]'
               onClick={() => {
                 // 切换集数排序（正序/倒序）
@@ -407,18 +473,12 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
 
           {/* 集数网格 */}
           <div className='grid grid-cols-[repeat(auto-fill,minmax(40px,1fr))] auto-rows-[40px] gap-x-3 gap-y-3 overflow-y-auto h-full pb-4'>
-            {(() => {
-              const len = Math.max(currentEnd - currentStart + 1, 0);
-              const episodes = Array.from({ length: len }, (_, i) =>
-                descending ? currentEnd - i : currentStart + i
-              );
-              return episodes;
-            })().map((episodeNumber) => {
+            {visibleEpisodes.map((episodeNumber) => {
               const isActive = episodeNumber === value;
               return (
                 <button
                   key={episodeNumber}
-                  onClick={() => handleEpisodeClick(episodeNumber - 1)}
+                  onClick={() => handleEpisodeClick(episodeNumber)}
                   className={`h-10 flex items-center justify-center text-sm font-medium rounded-md transition-all duration-200 
                     ${
                       isActive
@@ -519,10 +579,10 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                         </div>
 
                         {/* 信息区域 */}
-                        <div className='flex-1 min-w-0 flex flex-col justify-between h-20'>
+                        <div className='flex min-h-[5rem] min-w-0 flex-1 flex-col justify-between gap-1.5'>
                           {/* 标题和分辨率 - 顶部 */}
-                          <div className='flex items-start justify-between gap-3 h-6'>
-                            <div className='flex-1 min-w-0 relative group/title'>
+                          <div className='flex flex-wrap items-start justify-between gap-x-2 gap-y-1.5'>
+                            <div className='group/title relative min-w-0 flex-[1_1_6rem]'>
                               <h3 className='font-medium text-base truncate text-gray-900 dark:text-gray-100 leading-none'>
                                 {source.title}
                               </h3>
@@ -535,6 +595,13 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                               )}
                             </div>
                             {(() => {
+                              if (isCurrentSource) {
+                                return currentResolution ? (
+                                  <span className='shrink-0 rounded bg-green-500/10 px-1.5 text-xs text-green-700 dark:text-green-400'>
+                                    {currentResolution}
+                                  </span>
+                                ) : null;
+                              }
                               const sourceKey = `${source.source}-${source.id}`;
                               const videoInfo = videoInfoMap.get(sourceKey);
 
@@ -563,7 +630,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                                     <div
                                       className={`bg-gray-500/10 dark:bg-gray-400/20 ${textColorClasses} px-1.5 py-0 rounded text-xs flex-shrink-0 min-w-[50px] text-center`}
                                     >
-                                      {videoInfo.quality}
+                                      抽样 {videoInfo.quality}
                                     </div>
                                   );
                                 }
@@ -574,7 +641,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                           </div>
 
                           {/* 源名称和集数信息 - 垂直居中 */}
-                          <div className='flex items-center justify-between'>
+                          <div className='flex flex-wrap items-center justify-between gap-1'>
                             <span className='text-xs px-2 py-1 border border-gray-500/60 rounded text-gray-700 dark:text-gray-300'>
                               {source.source_name}
                             </span>
@@ -586,14 +653,14 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
                           </div>
 
                           {/* 网络信息 - 底部 */}
-                          <div className='flex items-end h-6'>
+                          <div className='flex items-end'>
                             {(() => {
                               const sourceKey = `${source.source}-${source.id}`;
                               const videoInfo = videoInfoMap.get(sourceKey);
                               if (videoInfo) {
                                 if (!videoInfo.hasError) {
                                   return (
-                                    <div className='flex items-end gap-3 text-xs'>
+                                    <div className='flex flex-wrap items-end gap-x-2 gap-y-1 whitespace-nowrap text-xs'>
                                       <div className='text-green-600 dark:text-green-400 font-medium text-xs'>
                                         {videoInfo.loadSpeed}
                                       </div>

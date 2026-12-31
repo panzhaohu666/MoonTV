@@ -127,6 +127,7 @@ function PlayPageClient() {
 
   // 视频播放地址
   const [videoUrl, setVideoUrl] = useState('');
+  const [currentResolution, setCurrentResolution] = useState('');
 
   // 总集数
   const totalEpisodes = detail?.episodes?.length || 0;
@@ -1580,6 +1581,28 @@ function PlayPageClient() {
     }
   }, [Artplayer, Hls, videoUrl, loading]);
 
+  // 跟随当前解码画面，包括自适应码率变化，不额外请求播放列表。
+  useEffect(() => {
+    setCurrentResolution('');
+    const video: HTMLVideoElement | undefined = artPlayerRef.current?.video;
+    if (!video || !videoUrl || loading) return;
+
+    const updateResolution = () => {
+      const { videoWidth, videoHeight } = video;
+      setCurrentResolution(
+        videoWidth && videoHeight ? `${videoWidth} × ${videoHeight}` : ''
+      );
+    };
+    video.addEventListener('loadedmetadata', updateResolution);
+    video.addEventListener('resize', updateResolution);
+    video.addEventListener('emptied', updateResolution);
+    return () => {
+      video.removeEventListener('loadedmetadata', updateResolution);
+      video.removeEventListener('resize', updateResolution);
+      video.removeEventListener('emptied', updateResolution);
+    };
+  }, [Artplayer, Hls, videoUrl, loading]);
+
   // 当组件卸载时清理定时器与播放器实例
   useEffect(() => {
     return () => {
@@ -1787,6 +1810,16 @@ function PlayPageClient() {
               </span>
             )}
           </h1>
+          {(detail?.source_name || currentResolution) && (
+            <div className='mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500 dark:text-gray-400'>
+              {detail?.source_name && <span>当前来源 · {detail.source_name}</span>}
+              {currentResolution && (
+                <span className='rounded bg-green-500/10 px-2 py-0.5 text-xs tabular-nums text-green-700 dark:text-green-400'>
+                  {currentResolution}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         {/* 第二行：播放器和选集 */}
         <div className='space-y-2'>
@@ -1905,6 +1938,7 @@ function PlayPageClient() {
                 onSourceChange={handleSourceChange}
                 currentSource={currentSource}
                 currentId={currentId}
+                currentResolution={currentResolution}
                 videoTitle={searchTitle || videoTitle}
                 availableSources={availableSources}
                 sourceSearchLoading={sourceSearchLoading}
